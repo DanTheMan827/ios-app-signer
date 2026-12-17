@@ -54,7 +54,6 @@ class MainView: NSView, URLSessionDataDelegate, URLSessionDelegate, URLSessionDo
     @objc let zipPath = "/usr/bin/zip"
     @objc let defaultsPath = "/usr/bin/defaults"
     @objc let codesignPath = "/usr/bin/codesign"
-    @objc let securityPath = "/usr/bin/security"
     @objc let chmodPath = "/bin/chmod"
 //    let plistbuddyPath = "/usr/libexec/plistbuddy"
     
