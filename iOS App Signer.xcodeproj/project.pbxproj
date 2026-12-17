@@ -16,6 +16,7 @@
 		655FFF9D1BE9B3E300D43AD8 /* NSTask-execute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 655FFF9C1BE9B3E300D43AD8 /* NSTask-execute.swift */; };
 		655FFF9F1BE9BA9D00D43AD8 /* StringByAppendingPathComponent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 655FFF9E1BE9BA9D00D43AD8 /* StringByAppendingPathComponent.swift */; };
 		655FFFA21BEAD93600D43AD8 /* ProvisioningProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 655FFFA11BEAD93600D43AD8 /* ProvisioningProfile.swift */; };
+		A1C0DE5E2F00000200A1B2C3 /* CodesigningCert.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE5E2F00000100A1B2C3 /* CodesigningCert.swift */; };
 		659734941C65A14300383D2D /* Updates.xib in Resources */ = {isa = PBXBuildFile; fileRef = 659734931C65A14300383D2D /* Updates.xib */; };
 		659734961C65A1E800383D2D /* UpdatesController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 659734951C65A1E800383D2D /* UpdatesController.swift */; };
 		659734A01C65B5F600383D2D /* MarkdownTokenizer.m in Sources */ = {isa = PBXBuildFile; fileRef = 6597349A1C65B5F600383D2D /* MarkdownTokenizer.m */; };
@@ -38,6 +39,7 @@
 		655FFF9C1BE9B3E300D43AD8 /* NSTask-execute.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "NSTask-execute.swift"; sourceTree = "<group>"; };
 		655FFF9E1BE9BA9D00D43AD8 /* StringByAppendingPathComponent.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StringByAppendingPathComponent.swift; sourceTree = "<group>"; };
 		655FFFA11BEAD93600D43AD8 /* ProvisioningProfile.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProvisioningProfile.swift; sourceTree = "<group>"; };
+		A1C0DE5E2F00000100A1B2C3 /* CodesigningCert.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CodesigningCert.swift; sourceTree = "<group>"; };
 		659734931C65A14300383D2D /* Updates.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = Updates.xib; sourceTree = "<group>"; };
 		659734951C65A1E800383D2D /* UpdatesController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdatesController.swift; sourceTree = "<group>"; };
 		659734991C65B5F500383D2D /* iOS App Signer-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "iOS App Signer-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -105,6 +107,7 @@
 			isa = PBXGroup;
 			children = (
 				655FFFA11BEAD93600D43AD8 /* ProvisioningProfile.swift */,
+				A1C0DE5E2F00000100A1B2C3 /* CodesigningCert.swift */,
 				65311EAF1BF835F100516EFD /* Log.swift */,
 				65311EAD1BF8259000516EFD /* NSMenuLink.swift */,
 				65B2EAA11CDE981500D02053 /* iASShared.swift */,
@@ -257,6 +260,7 @@
 				655FFF9D1BE9B3E300D43AD8 /* NSTask-execute.swift in Sources */,
 				659734A21C65B5F600383D2D /* NSAttributedStringMarkdownParser.m in Sources */,
 				655FFFA21BEAD93600D43AD8 /* ProvisioningProfile.swift in Sources */,
+				A1C0DE5E2F00000200A1B2C3 /* CodesigningCert.swift in Sources */,
 				65B2EAA21CDE981500D02053 /* iASShared.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

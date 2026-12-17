@@ -9,14 +9,6 @@
 import Cocoa
 import Foundation
 
-/// A codesigning identity reported by `security find-identity`.
-/// `sha1` is passed to `codesign -s` instead of `name`: `codesign` can fail to resolve
-/// identities whose name contains non-ASCII characters, and names are not unique.
-struct CodesigningCert {
-    let sha1: String
-    let name: String
-}
-
 class MainView: NSView, URLSessionDataDelegate, URLSessionDelegate, URLSessionDownloadDelegate {
     
     //MARK: IBOutlets
@@ -268,26 +260,6 @@ class MainView: NSView, URLSessionDataDelegate, URLSessionDelegate, URLSessionDo
         chooseProvisioningProfile(ProvisioningProfilesPopup)
     }
     
-    func getCodesigningCerts() -> [CodesigningCert] {
-        var output: [CodesigningCert] = []
-        let securityResult = Process().execute(securityPath, workingDirectory: nil, arguments: ["find-identity","-v","-p","appleID"])
-        if securityResult.output.count < 1 {
-            return output
-        }
-
-        // Each identity line looks like: `  1) <40 hex SHA-1> "<name>"`
-        let pattern = try! NSRegularExpression(pattern: "^\\s*\\d+\\)\\s+([0-9A-Fa-f]{40})\\s+\"(.*)\"", options: [.anchorsMatchLines])
-        let text = securityResult.output as NSString
-        for match in pattern.matches(in: securityResult.output, options: [], range: NSRange(location: 0, length: text.length)) {
-            let sha1 = text.substring(with: match.range(at: 1)).uppercased()
-            let name = text.substring(with: match.range(at: 2))
-            if !output.contains(where: { $0.sha1 == sha1 }) {
-                output.append(CodesigningCert(sha1: sha1, name: name))
-            }
-        }
-        return output.sorted { $0.name == $1.name ? $0.sha1 < $1.sha1 : $0.name < $1.name }
-    }
-    
     @objc func showCodesignCertsErrorAlert(){
         let alert = NSAlert()
         alert.messageText = "No codesigning certificates found"
@@ -313,7 +285,7 @@ class MainView: NSView, URLSessionDataDelegate, URLSessionDelegate, URLSessionDo
     
     @objc func populateCodesigningCerts() {
         CodesigningCertsPopup.removeAllItems()
-        self.codesigningCerts = getCodesigningCerts()
+        self.codesigningCerts = CodesigningCert.getCerts()
         
         setStatus("Found \(self.codesigningCerts.count) Codesigning Certificate\(self.codesigningCerts.count>1 || self.codesigningCerts.count<1 ? "s":"")")
         if self.codesigningCerts.count > 0 {
@@ -541,15 +513,6 @@ class MainView: NSView, URLSessionDataDelegate, URLSessionDelegate, URLSessionDo
         let codesignTask = Process().execute(codesignPath, workingDirectory: nil, arguments: arguments)
         if codesignTask.status != 0 {
             Log.write("Error codesign: \(codesignTask.output)")
-            
-            if (codesignTask.output.contains("ambiguous")) {
-                let alert = NSAlert()
-                alert.messageText = "Codesign failed due to ambiguous certificates"
-                alert.informativeText = "\(codesignTask.output)\nOpen Keychain Access and remove the duplicate certificates."
-                alert.alertStyle = .warning
-                alert.addButton(withTitle: "OK")
-                alert.runModal()
-            }
         }
         
         if let afterFunc = after {
