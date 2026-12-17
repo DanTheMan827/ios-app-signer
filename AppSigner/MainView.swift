@@ -31,7 +31,7 @@ class MainView: NSView, URLSessionDataDelegate, URLSessionDelegate, URLSessionDo
     
     //MARK: Variables
     var provisioningProfiles:[ProvisioningProfile] = []
-    @objc var codesigningCerts: [String] = []
+    var codesigningCerts: [CodesigningCert] = []
     @objc var profileFilename: String?
     @objc var ReEnableNewApplicationID = false
     @objc var PreviousNewApplicationID = ""
@@ -54,7 +54,6 @@ class MainView: NSView, URLSessionDataDelegate, URLSessionDelegate, URLSessionDo
     @objc let zipPath = "/usr/bin/zip"
     @objc let defaultsPath = "/usr/bin/defaults"
     @objc let codesignPath = "/usr/bin/codesign"
-    @objc let securityPath = "/usr/bin/security"
     @objc let chmodPath = "/bin/chmod"
 //    let plistbuddyPath = "/usr/libexec/plistbuddy"
     
@@ -155,9 +154,13 @@ class MainView: NSView, URLSessionDataDelegate, URLSessionDelegate, URLSessionDo
             populateProvisioningProfiles()
             populateCodesigningCerts()
             if let defaultCert = defaults.string(forKey: "signingCertificate") {
-                if codesigningCerts.contains(defaultCert) {
-                    Log.write("Loaded Codesigning Certificate from Defaults: \(defaultCert)")
-                    CodesigningCertsPopup.selectItem(withTitle: defaultCert)
+                // Older versions stored the certificate name, newer ones store its SHA-1 hash.
+                if let index = codesigningCerts.firstIndex(where: { $0.sha1 == defaultCert })
+                    ?? codesigningCerts.firstIndex(where: { $0.name == defaultCert }) {
+                    let cert = codesigningCerts[index]
+                    Log.write("Loaded Codesigning Certificate from Defaults: \(cert.name) (\(cert.sha1))")
+                    CodesigningCertsPopup.selectItem(at: index)
+                    defaults.setValue(cert.sha1, forKey: "signingCertificate")
                 }
             }
             setStatus("Ready")
@@ -256,22 +259,6 @@ class MainView: NSView, URLSessionDataDelegate, URLSessionDelegate, URLSessionDo
         chooseProvisioningProfile(ProvisioningProfilesPopup)
     }
     
-    @objc func getCodesigningCerts() -> [String] {
-        var output: [String] = []
-        let securityResult = Process().execute(securityPath, workingDirectory: nil, arguments: ["find-identity","-v","-p","appleID"])
-        if securityResult.output.count < 1 {
-            return output
-        }
-        let rawResult = securityResult.output.components(separatedBy: "\"")
-        
-        for index in stride(from: 0, through: rawResult.count - 2, by: 2) {
-            if !(rawResult.count - 1 < index + 1) {
-                output.append(rawResult[index+1])
-            }
-        }
-        return output.sorted()
-    }
-    
     @objc func showCodesignCertsErrorAlert(){
         let alert = NSAlert()
         alert.messageText = "No codesigning certificates found"
@@ -297,13 +284,17 @@ class MainView: NSView, URLSessionDataDelegate, URLSessionDelegate, URLSessionDo
     
     @objc func populateCodesigningCerts() {
         CodesigningCertsPopup.removeAllItems()
-        self.codesigningCerts = getCodesigningCerts()
+        self.codesigningCerts = CodesigningCert.getCerts()
         
         setStatus("Found \(self.codesigningCerts.count) Codesigning Certificate\(self.codesigningCerts.count>1 || self.codesigningCerts.count<1 ? "s":"")")
         if self.codesigningCerts.count > 0 {
             for cert in self.codesigningCerts {
-                CodesigningCertsPopup.addItem(withTitle: cert)
-                setStatus("Added signing certificate \"\(cert)\"")
+                // NSPopUpButton merges items with the same title, so disambiguate duplicate names by hash.
+                let isDuplicateName = self.codesigningCerts.filter({ $0.name == cert.name }).count > 1
+                let title = isDuplicateName ? "\(cert.name) [\(cert.sha1.prefix(8))]" : cert.name
+                CodesigningCertsPopup.addItem(withTitle: title)
+                CodesigningCertsPopup.lastItem?.representedObject = cert.sha1
+                setStatus("Added signing certificate \"\(cert.name)\" (\(cert.sha1))")
             }
         } else {
             showCodesignCertsErrorAlert()
@@ -521,15 +512,6 @@ class MainView: NSView, URLSessionDataDelegate, URLSessionDelegate, URLSessionDo
         let codesignTask = Process().execute(codesignPath, workingDirectory: nil, arguments: arguments)
         if codesignTask.status != 0 {
             Log.write("Error codesign: \(codesignTask.output)")
-            
-            if (codesignTask.output.contains("ambiguous")) {
-                let alert = NSAlert()
-                alert.messageText = "Codesign failed due to ambiguous certificates"
-                alert.informativeText = "\(codesignTask.output)\nOpen Keychain Access and remove the duplicate certificates."
-                alert.alertStyle = .warning
-                alert.addButton(withTitle: "OK")
-                alert.runModal()
-            }
         }
         
         if let afterFunc = after {
@@ -599,7 +581,7 @@ class MainView: NSView, URLSessionDataDelegate, URLSessionDelegate, URLSessionDo
         DispatchQueue.main.sync {
             downloadProgress.isHidden = true
             inputFile = self.InputFileText.stringValue
-            signingCertificate = self.CodesigningCertsPopup.selectedItem?.title
+            signingCertificate = self.CodesigningCertsPopup.selectedItem?.representedObject as? String
             newApplicationID = self.NewApplicationIDTextField.stringValue.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)
             newDisplayName = self.appDisplayName.stringValue.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)
             newShortVersion = self.appShortVersion.stringValue.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)
@@ -1175,8 +1157,9 @@ class MainView: NSView, URLSessionDataDelegate, URLSessionDelegate, URLSessionDo
         }
     }
     @IBAction func chooseSigningCertificate(_ sender: NSPopUpButton) {
-        Log.write("Set Codesigning Certificate Default to: \(sender.stringValue)")
-        defaults.setValue(sender.selectedItem?.title, forKey: "signingCertificate")
+        let sha1 = sender.selectedItem?.representedObject as? String
+        Log.write("Set Codesigning Certificate Default to: \(sender.selectedItem?.title ?? "") (\(sha1 ?? ""))")
+        defaults.setValue(sha1, forKey: "signingCertificate")
     }
     
     @IBAction func doSign(_ sender: NSButton) {
